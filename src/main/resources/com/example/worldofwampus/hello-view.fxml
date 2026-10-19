@@ -4,15 +4,37 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="424.0" prefWidth="711.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="424.0" prefWidth="711.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.worldofwampus.HelloController">
    <right>
       <ScrollPane hbarPolicy="NEVER" minWidth="-Infinity" prefHeight="400.0" prefWidth="250.0" BorderPane.alignment="CENTER">
         <content>
           <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="200.0" prefWidth="200.0">
                <children>
-                  <VBox prefHeight="413.0" prefWidth="227.0">
+                  <VBox alignment="TOP_CENTER" prefHeight="413.0" prefWidth="227.0">
                      <children>
-                        <Button fx:id="generateBtn" mnemonicParsing="false" onAction="#onGenerateClicked" text="Generate" />
+                        <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
+                           <children>
+                              <VBox prefHeight="200.0" prefWidth="100.0">
+                                 <children>
+                                     <Label text="Height" />
+                                     <Spinner fx:id="heightSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
+                                 </children>
+                              </VBox>
+                              <VBox prefHeight="200.0" prefWidth="100.0">
+                                 <children>
+                                     <Label text="Width" />
+                                     <Spinner fx:id="widthSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
+                                 </children>
+                              </VBox>
+                              <VBox prefHeight="200.0" prefWidth="100.0">
+                                 <children>
+                                     <Label text="Pits" />
+                                     <Spinner fx:id="pitsSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+                        <Button fx:id="generateBtn" alignment="CENTER" mnemonicParsing="false" onAction="#onGenerateClicked" text="Generate" />
                      </children>
                   </VBox>
                </children>
@@ -21,13 +43,9 @@
       </ScrollPane>
    </right>
    <center>
-      <ScrollPane prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER">
+      <ScrollPane fitToHeight="true" fitToWidth="true" BorderPane.alignment="CENTER">
         <content>
-          <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="200.0" prefWidth="200.0">
-               <children>
-                  <Canvas fx:id="Canvas" height="396.0" width="437.0" />
-               </children>
-            </AnchorPane>
+            <Canvas fx:id="canvas" />
         </content>
       </ScrollPane>
    </center>

@@ -1,11 +1,15 @@
 package com.example.worldofwampus;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
+import java.util.Random;
 
 public class Environment {
     private int height;
     private int width;
     private EnumMap<EnvObjectType, EnvObject>[][] world;
+    private Random random = new Random();
 
     Environment(int h, int w){
         this.height = h;
@@ -20,15 +24,15 @@ public class Environment {
 
     void spawnObject(EnvObjectType type, int y, int x){
         world[y][x].put(type, new EnvObject(type));
-        EnvObjectType childType = null;
-        switch (type){
-            case WAMPUS: childType = EnvObjectType.STENCH;
-            case PIT: childType = EnvObjectType.SMELL;
-            case GOLD: childType = EnvObjectType.GLITTER;
-        }
+        EnvObjectType childType = switch (type){
+            case WAMPUS -> EnvObjectType.STENCH;
+            case PIT -> EnvObjectType.SMELL;
+            case GOLD -> EnvObjectType.GLITTER;
+            default -> null;
+        };
         if (childType != null) {
             for (int i = y - 1; i <= y + 1; i++) {
-                for (int j = x - 1; j <= j + 1; j++) {
+                for (int j = x - 1; j <= x + 1; j++) {
                     if ((i == y && j != x) || (i != y && j == x)) {
                         if (0 <= i && i < this.height && 0 <= j && j < this.width) {
                             spawnObject(childType, i, j);
@@ -49,7 +53,7 @@ public class Environment {
         }
         if (childType != null) {
             for (int i = y - 1; i <= y + 1; i++) {
-                for (int j = x - 1; j <= j + 1; j++) {
+                for (int j = x - 1; j <= x + 1; j++) {
                     if ((i == y && j != x) || (i != y && j == x)) {
                         if (0 <= i && i < this.height && 0 <= j && j < this.width) {
                             removeObject(childType, i, j);
@@ -62,6 +66,63 @@ public class Environment {
 
     void removeAll(int y, int x){
         world[y][x].clear();
+    }
+
+    void generatePits(int count, int[] heroPos){
+        for (int c = 0; c < count; c++){
+            int x = 0, y = 0;
+            boolean canSpawn;
+            do{
+                canSpawn = true;
+                x = random.nextInt(this.width);
+                y = random.nextInt(this.height);
+                for (int i = y - 1; i <= y + 1; i++) {
+                    for (int j = x - 1; j <= x + 1; j++) {
+                        if (i == heroPos[0] && j == heroPos[1]){
+                            canSpawn = false;
+                            break;
+                        }
+                        if ((i == y && j != x) || (i != y && j == x)) {
+                            if (0 <= i && i < this.height && 0 <= j && j < this.width) {
+                                EnumMap<EnvObjectType, EnvObject> node = getObject(i, j);
+                                if (node.get(EnvObjectType.WAMPUS) != null || node.get(EnvObjectType.GOLD) != null || node.get(EnvObjectType.PIT) != null) canSpawn = false;
+                            }
+                        }
+                    }
+                }
+            } while (!canSpawn);
+            spawnObject(EnvObjectType.PIT, y, x);
+        }
+    }
+
+    void spawnWampus(int[] heroPos){
+        int x = 0, y = 0;
+        boolean canSpawn;
+        do{
+            canSpawn = true;
+            x = random.nextInt(this.width);
+            y = random.nextInt(this.height);
+            if (y == heroPos[0] && x == heroPos[1]) {
+                canSpawn = false;
+            }
+        } while (!canSpawn);
+        spawnObject(EnvObjectType.WAMPUS, y, x);
+
+        List<int[]> available = new ArrayList<>();
+
+        for (int i = y - 1; i <= y + 1; i++) {
+            for (int j = x - 1; j <= x + 1; j++) {
+                if ((i == y && j != x) || (i != y && j == x)) {
+                    if (0 <= i && i < this.height && 0 <= j && j < this.width) {
+                        available.add(new int[]{i, j});
+                    }
+                }
+            }
+        }
+
+        int choise = random.nextInt(available.size());
+        int[] goldPos = available.get(choise);
+        spawnObject(EnvObjectType.GOLD, goldPos[0], goldPos[1]);
     }
 
     int getHeight() {return this.height;}
