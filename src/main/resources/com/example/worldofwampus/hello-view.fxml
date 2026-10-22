@@ -35,6 +35,8 @@
                            </children>
                         </HBox>
                         <Button fx:id="generateBtn" alignment="CENTER" mnemonicParsing="false" onAction="#onGenerateClicked" text="Generate" />
+                        <Separator prefWidth="200.0" visible="false" />
+                        <Button fx:id="stepBtn" mnemonicParsing="false" onAction="#onStepClicked" text="Step" />
                      </children>
                   </VBox>
                </children>
@@ -43,10 +45,27 @@
       </ScrollPane>
    </right>
    <center>
-      <ScrollPane fitToHeight="true" fitToWidth="true" BorderPane.alignment="CENTER">
-        <content>
-            <Canvas fx:id="canvas" />
-        </content>
-      </ScrollPane>
+      <TabPane tabClosingPolicy="UNAVAILABLE" BorderPane.alignment="CENTER">
+         <tabs>
+             <Tab closable="false" text="World">
+                 <content>
+                     <ScrollPane fitToHeight="true" fitToWidth="true">
+                         <content>
+                             <Canvas fx:id="worldCanvas" />
+                         </content>
+                     </ScrollPane>
+                 </content>
+             </Tab>
+             <Tab closable="false" text="MindMap">
+                 <content>
+                     <ScrollPane fitToHeight="true" fitToWidth="true">
+                         <content>
+                             <Canvas fx:id="mindCanvas" />
+                         </content>
+                     </ScrollPane>
+                 </content>
+             </Tab>
+         </tabs>
+      </TabPane>
    </center>
 </BorderPane>

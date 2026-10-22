@@ -27,7 +27,6 @@ public class Environment {
         EnvObjectType childType = switch (type){
             case WAMPUS -> EnvObjectType.STENCH;
             case PIT -> EnvObjectType.SMELL;
-            case GOLD -> EnvObjectType.GLITTER;
             default -> null;
         };
         if (childType != null) {
@@ -49,7 +48,6 @@ public class Environment {
         switch (type){
             case WAMPUS: childType = EnvObjectType.STENCH;
             case PIT: childType = EnvObjectType.SMELL;
-            case GOLD: childType = EnvObjectType.GLITTER;
         }
         if (childType != null) {
             for (int i = y - 1; i <= y + 1; i++) {
@@ -108,6 +106,14 @@ public class Environment {
         } while (!canSpawn);
         spawnObject(EnvObjectType.WAMPUS, y, x);
 
+        List<int[]> available = getAvail(y, x);
+
+        int choice = random.nextInt(available.size());
+        int[] goldPos = available.get(choice);
+        spawnObject(EnvObjectType.GOLD, goldPos[0], goldPos[1]);
+    }
+
+    List<int[]> getAvail(int y, int x){
         List<int[]> available = new ArrayList<>();
 
         for (int i = y - 1; i <= y + 1; i++) {
@@ -119,10 +125,7 @@ public class Environment {
                 }
             }
         }
-
-        int choise = random.nextInt(available.size());
-        int[] goldPos = available.get(choise);
-        spawnObject(EnvObjectType.GOLD, goldPos[0], goldPos[1]);
+        return available;
     }
 
     int getHeight() {return this.height;}
