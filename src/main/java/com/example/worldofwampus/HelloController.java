@@ -1,18 +1,19 @@
 package com.example.worldofwampus;
 
+import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
 import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
 
-public class HelloController {
+public class HelloController{
     @FXML private Canvas worldCanvas;
     @FXML private Canvas mindCanvas;
     private GraphicsContext worldGraphics;
@@ -21,6 +22,9 @@ public class HelloController {
     @FXML private Spinner<Integer> heightSpinner;
     @FXML private Spinner<Integer> widthSpinner;
     @FXML private Spinner<Integer> pitsSpinner;
+    @FXML private Slider speedSlider;
+    @FXML private Label speedLabel;
+    @FXML private Label statusLabel;
 
     private int height;
     private int width;
@@ -49,6 +53,12 @@ public class HelloController {
     private final Image imgGuessWampusPit = loadImage("/com/example/worldofwampus/GuessWampusPit.png");
     private final Image imgGuessGoldPit = loadImage("/com/example/worldofwampus/GuessGoldPit.png");
 
+    private AnimationTimer playTimer;
+    private boolean running = false;
+    private long lastStepTime = 0L;
+    private static final long MIN_INTERVAL_NS = 5_000_000L;
+    private static final long MAX_INTERVAL_NS = 1_000_000_000L;
+
     @FXML
     void initialize(){
         worldGraphics = worldCanvas.getGraphicsContext2D();
@@ -56,21 +66,44 @@ public class HelloController {
 
         setDefaults();
         resetSpinners();
+        speedSlider.setValue(5.0);
+        updateSpeedLabel();
 
-        heightSpinner.valueProperty().addListener((obs, oldVal, newVal) -> {
+        heightSpinner.valueProperty().addListener((obs, oldVal, newVal) ->{
             this.height = newVal;
             updateSpinners();
             switchControls(false);
         });
-        widthSpinner.valueProperty().addListener((obs, oldVal, newVal) -> {
+        widthSpinner.valueProperty().addListener((obs, oldVal, newVal) ->{
             this.width = newVal;
             updateSpinners();
             switchControls(false);
         });
-        pitsSpinner.valueProperty().addListener((obs, oldVal, newVal) -> {
+        pitsSpinner.valueProperty().addListener((obs, oldVal, newVal) ->{
             this.pits = newVal;
             switchControls(false);
         });
+        speedSlider.valueProperty().addListener((obs, oldVal, newVal) -> updateSpeedLabel());
+
+        switchControls(false);
+    }
+
+    private void updateSpeedLabel(){
+        if(speedLabel == null || speedSlider == null) return;
+        speedLabel.setText(String.format("Speed: %.1fx", speedSlider.getValue()));
+    }
+
+    private long getStepIntervalNs(){
+        double speed = speedSlider.getValue();
+        double t =(speed - 0.1) / 9.9;
+        double interval = MAX_INTERVAL_NS +(MIN_INTERVAL_NS - MAX_INTERVAL_NS) * t;
+        return(long) interval;
+    }
+
+    private void setDefaults(){
+        this.height = HEIGHT;
+        this.width = WIDTH;
+        this.pits = PITS;
     }
 
     @FXML
@@ -82,201 +115,219 @@ public class HelloController {
                 new SpinnerValueFactory.IntegerSpinnerValueFactory(10, 200, WIDTH)
         );
         pitsSpinner.setValueFactory(
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(0, (int)(HEIGHT*WIDTH*0.75), PITS)
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(0,(int)(HEIGHT*WIDTH*0.75), PITS)
         );
     }
 
     @FXML
     private void updateSpinners(){
         pitsSpinner.setValueFactory(
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(10, (int)(this.height*this.width*0.75), (int)(this.height*this.width*0.2))
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(0,(int)(this.height*this.width*0.75), Math.min(PITS,(int)(this.height*this.width*0.2)))
         );
     }
 
-    private void setDefaults(){
-        this.height = HEIGHT;
-        this.width = WIDTH;
-        this.pits = PITS;
-    }
-
-    @FXML
     private void switchControls(boolean key){
-        //TODO
+        heightSpinner.setDisable(!key);
+        widthSpinner.setDisable(!key);
+        pitsSpinner.setDisable(!key);
+        speedSlider.setDisable(false);
     }
 
     @FXML
     void onGenerateClicked(){
+        pauseSimulation();
         this.env = new Environment(height, width);
         load();
+        switchControls(true);
     }
 
     @FXML
     void onStepClicked(){
+        if(running || env == null || hero == null) return;
+        performStep();
+    }
+
+    @FXML
+    void onPlayPauseClicked(){
+        if(env == null || hero == null) return;
+
+        if(running){
+            pauseSimulation();
+        }else{
+            startSimulation();
+        }
+    }
+
+    private void startSimulation(){
+        if(isFinished()) return;
+        running = true;
+        lastStepTime = 0L;
+        if(playTimer == null) createPlayTimer();
+        playTimer.start();
+        updateRunButton();
+        switchControls(false);
+    }
+
+    private void pauseSimulation(){
+        running = false;
+        if(playTimer != null) playTimer.stop();
+        updateRunButton();
+        if(env != null) switchControls(true);
+    }
+
+    private void updateRunButton(){
+        if(runBtn != null) runBtn.setText(running ? "⏸" : "▶");
+    }
+
+    @FXML private javafx.scene.control.Button runBtn;
+
+    private void createPlayTimer(){
+        playTimer = new AnimationTimer(){
+            @Override
+            public void handle(long now){
+                if(!running) return;
+                long interval = getStepIntervalNs();
+                if(now - lastStepTime < interval) return;
+                lastStepTime = now;
+
+                performStep();
+                if(isFinished()) pauseSimulation();
+            }
+        };
+    }
+
+    private void performStep(){
+        if(env == null || hero == null || isFinished()) return;
         hero.step(env);
         worldRender();
         mindRender();
+        updateStatus();
+    }
+
+    private boolean isFinished(){
+        return hero != null && hero.hasGold() && hero.isAtStart();
+    }
+
+    private void updateStatus(){
+        if(statusLabel == null || hero == null) return;
+        if(hero.hasGold() && hero.isAtStart()){
+            statusLabel.setText("Победа");
+        }else if(hero.hasGold()){
+            statusLabel.setText("Золото найдено, возвращение на старт...");
+        }else if(hero.isWampusDead()){
+            statusLabel.setText("Вампус убит, поиск золота...");
+        }else{
+            statusLabel.setText("Изучение мира...");
+        }
     }
 
     @FXML
     private void load(){
+        pauseSimulation();
         hero = new Hero(0, 0);
         env.spawnWampus(new int[]{hero.getY(), hero.getX()});
         env.generatePits(pits, new int[]{hero.getY(), hero.getX()});
         worldRender();
         mindRender();
+        updateStatus();
     }
 
     @FXML
     private void worldRender(){
-        worldCanvas.setWidth(this.env.getWidth()  * NODE_SIZE);
-        worldCanvas.setHeight(this.env.getHeight() * NODE_SIZE);
+        if(env == null) return;
+        worldCanvas.setWidth(env.getWidth() * NODE_SIZE);
+        worldCanvas.setHeight(env.getHeight() * NODE_SIZE);
         GraphicsContext wgc = worldCanvas.getGraphicsContext2D();
-        wgc.clearRect(0, 0, this.env.getWidth()* NODE_SIZE, this.env.getHeight()* NODE_SIZE);
+        wgc.clearRect(0, 0, env.getWidth()* NODE_SIZE, env.getHeight()* NODE_SIZE);
         wgc.setStroke(Color.BLACK);
         wgc.setLineWidth(2);
 
-        for (int r = 0; r <= env.getHeight(); r++) {
+        for(int r = 0; r <= env.getHeight(); r++){
             double y = r * NODE_SIZE;
             wgc.strokeLine(0, y, env.getWidth() * NODE_SIZE, y);
         }
-        for (int c = 0; c <= env.getWidth(); c++) {
+        for(int c = 0; c <= env.getWidth(); c++){
             double x = c * NODE_SIZE;
             wgc.strokeLine(x, 0, x, env.getHeight() * NODE_SIZE);
         }
 
-        for (int r = 0; r < this.env.getHeight(); r++) {
-            for (int c = 0; c < this.env.getWidth(); c++) {
+        for(int r = 0; r < env.getHeight(); r++){
+            for(int c = 0; c < env.getWidth(); c++){
                 double y = r * NODE_SIZE;
                 double x = c * NODE_SIZE;
                 EnumMap<EnvObjectType, EnvObject> node = env.getObject(r, c);
-                if (!node.isEmpty()){
+                if(!node.isEmpty()){
                     Image image = null;
-                    if (node.get(EnvObjectType.GLITTER) != null) image = imgGlitter;
-                    if (node.get(EnvObjectType.STENCH) != null) image = imgStench;
-                    if (node.get(EnvObjectType.SMELL) != null){
+                    if(node.get(EnvObjectType.GLITTER) != null) image = imgGlitter;
+                    if(node.get(EnvObjectType.STENCH) != null) image = imgStench;
+                    if(node.get(EnvObjectType.SMELL) != null){
                         image = imgSmell;
-                        if (node.get(EnvObjectType.GLITTER) != null) image = imgSmellGlitter;
-                        if (node.get(EnvObjectType.STENCH) != null) image = imgSmellStench;
+                        if(node.get(EnvObjectType.GLITTER) != null) image = imgSmellGlitter;
+                        if(node.get(EnvObjectType.STENCH) != null) image = imgSmellStench;
                     }
-                    if (node.get(EnvObjectType.WAMPUS) != null) image = imgWampus;
-                    if (node.get(EnvObjectType.GOLD) != null) image = imgGold;
-                    if (node.get(EnvObjectType.PIT) != null) image = imgPit;
-                    if (image != null) {
-                        worldGraphics.drawImage(
-                                image,
-                                x,
-                                y,
-                                NODE_SIZE,
-                                NODE_SIZE
-                        );
-                    }
+                    if(node.get(EnvObjectType.WAMPUS) != null) image = imgWampus;
+                    if(node.get(EnvObjectType.GOLD) != null) image = imgGold;
+                    if(node.get(EnvObjectType.PIT) != null) image = imgPit;
+                    if(image != null) worldGraphics.drawImage(image, x, y, NODE_SIZE, NODE_SIZE);
                 }
             }
         }
-        Image image = imgHero;
-        if (image != null) {
-            worldGraphics.drawImage(
-                    image,
-                    hero.getX()* NODE_SIZE,
-                    hero.getY()* NODE_SIZE,
-                    NODE_SIZE,
-                    NODE_SIZE
-            );
+        if(imgHero != null){
+            worldGraphics.drawImage(imgHero, hero.getX()*NODE_SIZE, hero.getY()*NODE_SIZE, NODE_SIZE, NODE_SIZE);
         }
     }
 
     @FXML
-    private void mindRender() {
-        mindCanvas.setWidth(this.env.getWidth() * NODE_SIZE);
-        mindCanvas.setHeight(this.env.getHeight() * NODE_SIZE);
+    private void mindRender(){
+        if(env == null || hero == null) return;
+        mindCanvas.setWidth(env.getWidth() * NODE_SIZE);
+        mindCanvas.setHeight(env.getHeight() * NODE_SIZE);
         GraphicsContext mgc = mindCanvas.getGraphicsContext2D();
-        mgc.clearRect(0, 0, this.env.getWidth() * NODE_SIZE, this.env.getHeight() * NODE_SIZE);
+        mgc.clearRect(0, 0, env.getWidth() * NODE_SIZE, env.getHeight() * NODE_SIZE);
         mgc.setStroke(Color.BLACK);
         mgc.setLineWidth(2);
 
-        for (int r = 0; r <= env.getHeight(); r++) {
+        for(int r = 0; r <= env.getHeight(); r++){
             double y = r * NODE_SIZE;
             mgc.strokeLine(0, y, env.getWidth() * NODE_SIZE, y);
         }
-        for (int c = 0; c <= env.getWidth(); c++) {
+        for(int c = 0; c <= env.getWidth(); c++){
             double x = c * NODE_SIZE;
             mgc.strokeLine(x, 0, x, env.getHeight() * NODE_SIZE);
         }
 
-        Map<MindMapNode, List<MindMapNode>> parents = hero.getMind().getParents();
-        for (MindMapNode parent : parents.keySet()) {
-            if (!parents.get(parent).isEmpty()) {
-                int y = parent.y, x = parent.x;
-                double pY = y * NODE_SIZE;
-                double pX = x * NODE_SIZE;
-
-                EnumMap<EnvObjectType, EnvObject> node = env.getObject(y, x);
-                if (!node.isEmpty()) {
-                    Image image = null;
-                    if (node.get(EnvObjectType.GLITTER) != null) image = imgGlitter;
-                    if (node.get(EnvObjectType.STENCH) != null) image = imgStench;
-                    if (node.get(EnvObjectType.SMELL) != null) {
-                        image = imgSmell;
-                        if (node.get(EnvObjectType.GLITTER) != null) image = imgSmellGlitter;
-                        if (node.get(EnvObjectType.STENCH) != null) image = imgSmellStench;
-                    }
-                    if (image != null) {
-                        mindGraphics.drawImage(
-                                image,
-                                pX,
-                                pY,
-                                NODE_SIZE,
-                                NODE_SIZE
-                        );
-                    }
-                }
-            }
+        for(MindMapNode node : hero.getMind().getNodes()){
+            Image image = chooseMindImage(node);
+            if(image == null) continue;
+            mindGraphics.drawImage(image, node.x * NODE_SIZE, node.y * NODE_SIZE, NODE_SIZE, NODE_SIZE);
         }
 
-        Map<MindMapNode, List<MindMapNode>> children = hero.getMind().getChildren();
-        for (MindMapNode child : children.keySet()) {
-            int y = child.y, x = child.x;
-            double pY = y * NODE_SIZE;
-            double pX = x * NODE_SIZE;
-
-            EnumMap<EnvObjectType, GuessType> guesses = child.getGuesses();
-
-            Image image = null;
-            if (guesses.get(EnvObjectType.GOLD) == GuessType.MAYBE) image = imgGuessGold;
-            if (guesses.get(EnvObjectType.WAMPUS) == GuessType.MAYBE) image = imgGuessWampus;
-            if (guesses.get(EnvObjectType.PIT) == GuessType.MAYBE) {
-                image = imgGuessPit;
-                if (guesses.get(EnvObjectType.GOLD) == GuessType.MAYBE) image = imgGuessGoldPit;
-                if (guesses.get(EnvObjectType.WAMPUS) == GuessType.MAYBE) image = imgGuessWampusPit;
-            }
-            if (guesses.get(EnvObjectType.GOLD) == GuessType.HAVE) image = imgGuessGold;
-            if (guesses.get(EnvObjectType.WAMPUS) == GuessType.HAVE) image = imgGuessWampus;
-            if (guesses.get(EnvObjectType.PIT) == GuessType.HAVE) image = imgGuessPit;
-            if (image != null) {
-                mindGraphics.drawImage(
-                        image,
-                        pX,
-                        pY,
-                        NODE_SIZE,
-                        NODE_SIZE
-                );
-            }
-        }
-        Image image = imgHero;
-        if (image != null) {
-            mindGraphics.drawImage(
-                    image,
-                    hero.getX() * NODE_SIZE,
-                    hero.getY() * NODE_SIZE,
-                    NODE_SIZE,
-                    NODE_SIZE
-            );
+        if(imgHero != null){
+            mindGraphics.drawImage(imgHero, hero.getX() * NODE_SIZE, hero.getY() * NODE_SIZE, NODE_SIZE, NODE_SIZE);
         }
     }
 
-    private Image loadImage(String resourcePath) {
+    private Image chooseMindImage(MindMapNode node){
+        GuessType pit = node.pit;
+        GuessType wampus = node.wampus;
+        GuessType gold = node.gold;
+
+        if(pit == GuessType.HAVE) return imgPit;
+        if(wampus == GuessType.HAVE) return imgWampus;
+        if(gold == GuessType.HAVE) return imgGold;
+
+        if(pit == GuessType.MAYBE && wampus == GuessType.MAYBE) return imgGuessWampusPit;
+        if(pit == GuessType.MAYBE && gold == GuessType.MAYBE) return imgGuessGoldPit;
+        if(wampus == GuessType.MAYBE) return imgGuessWampus;
+        if(gold == GuessType.MAYBE) return imgGuessGold;
+        if(pit == GuessType.MAYBE) return imgGuessPit;
+
+        return null;
+    }
+
+    private Image loadImage(String resourcePath){
         var stream = getClass().getResourceAsStream(resourcePath);
-        if (stream == null) {
+        if(stream == null){
             System.err.println("Image not found: " + resourcePath);
             return null;
         }

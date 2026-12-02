@@ -4,39 +4,42 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="424.0" prefWidth="711.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.worldofwampus.HelloController">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="500.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.worldofwampus.HelloController">
    <right>
-      <ScrollPane hbarPolicy="NEVER" minWidth="-Infinity" prefHeight="400.0" prefWidth="250.0" BorderPane.alignment="CENTER">
+      <ScrollPane hbarPolicy="NEVER" minWidth="-Infinity" prefHeight="500.0" prefWidth="250.0" BorderPane.alignment="CENTER">
         <content>
-          <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="200.0" prefWidth="200.0">
+          <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="480.0" prefWidth="235.0">
                <children>
-                  <VBox alignment="TOP_CENTER" prefHeight="413.0" prefWidth="227.0">
+                  <VBox alignment="TOP_CENTER" prefHeight="480.0" prefWidth="235.0" spacing="8.0">
                      <children>
-                        <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
+                        <HBox alignment="CENTER" prefHeight="70.0" prefWidth="220.0" spacing="6.0">
                            <children>
-                              <VBox prefHeight="200.0" prefWidth="100.0">
-                                 <children>
-                                     <Label text="Height" />
-                                     <Spinner fx:id="heightSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
-                                 </children>
+                              <VBox alignment="CENTER">
+                                 <children><Label text="Height"/><Spinner fx:id="heightSpinner" editable="true" prefWidth="72.0"/></children>
                               </VBox>
-                              <VBox prefHeight="200.0" prefWidth="100.0">
-                                 <children>
-                                     <Label text="Width" />
-                                     <Spinner fx:id="widthSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
-                                 </children>
+                              <VBox alignment="CENTER">
+                                 <children><Label text="Width"/><Spinner fx:id="widthSpinner" editable="true" prefWidth="72.0"/></children>
                               </VBox>
-                              <VBox prefHeight="200.0" prefWidth="100.0">
-                                 <children>
-                                     <Label text="Pits" />
-                                     <Spinner fx:id="pitsSpinner" editable="true" prefHeight="26.0" prefWidth="72.0" />
-                                 </children>
+                              <VBox alignment="CENTER">
+                                 <children><Label text="Pits"/><Spinner fx:id="pitsSpinner" editable="true" prefWidth="72.0"/></children>
                               </VBox>
                            </children>
                         </HBox>
                         <Button fx:id="generateBtn" alignment="CENTER" mnemonicParsing="false" onAction="#onGenerateClicked" text="Generate" />
-                        <Separator prefWidth="200.0" visible="false" />
-                        <Button fx:id="stepBtn" mnemonicParsing="false" onAction="#onStepClicked" text="Step" />
+                        <Separator prefWidth="200.0" />
+                        <HBox alignment="CENTER" spacing="8.0">
+                           <children>
+                              <Button fx:id="runBtn" mnemonicParsing="false" onAction="#onPlayPauseClicked" text="▶" prefWidth="60.0" />
+                              <Button fx:id="stepBtn" mnemonicParsing="false" onAction="#onStepClicked" text="Step" prefWidth="60.0" />
+                           </children>
+                        </HBox>
+                        <VBox alignment="CENTER" spacing="2.0">
+                           <children>
+                              <Label fx:id="speedLabel" text="Speed: 5.0x" />
+                              <Slider fx:id="speedSlider" blockIncrement="0.1" majorTickUnit="2.0" min="0.1" max="10.0" value="5.0" prefWidth="200.0" showTickLabels="true" showTickMarks="true" />
+                           </children>
+                        </VBox>
+                        <Label fx:id="statusLabel" text="Generate a world" wrapText="true" />
                      </children>
                   </VBox>
                </children>
@@ -50,18 +53,14 @@
              <Tab closable="false" text="World">
                  <content>
                      <ScrollPane fitToHeight="true" fitToWidth="true">
-                         <content>
-                             <Canvas fx:id="worldCanvas" />
-                         </content>
+                         <content><Canvas fx:id="worldCanvas" /></content>
                      </ScrollPane>
                  </content>
              </Tab>
              <Tab closable="false" text="MindMap">
                  <content>
                      <ScrollPane fitToHeight="true" fitToWidth="true">
-                         <content>
-                             <Canvas fx:id="mindCanvas" />
-                         </content>
+                         <content><Canvas fx:id="mindCanvas" /></content>
                      </ScrollPane>
                  </content>
              </Tab>
