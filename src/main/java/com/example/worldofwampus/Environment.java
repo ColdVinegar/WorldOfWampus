@@ -45,11 +45,11 @@ public class Environment {
 
     void removeObject(EnvObjectType type, int y, int x){
         world[y][x].remove(type);
-        EnvObjectType childType = null;
-        switch (type){
-            case WAMPUS: childType = EnvObjectType.STENCH;
-            case PIT: childType = EnvObjectType.SMELL;
-        }
+        EnvObjectType childType = switch (type) {
+            case WAMPUS -> EnvObjectType.STENCH;
+            case PIT -> EnvObjectType.SMELL;
+            default -> null;
+        };
         if (childType != null) {
             for (int i = y - 1; i <= y + 1; i++) {
                 for (int j = x - 1; j <= x + 1; j++) {
