@@ -24,6 +24,7 @@ public class Environment {
 
     void spawnObject(EnvObjectType type, int y, int x){
         world[y][x].put(type, new EnvObject(type));
+        if (type == EnvObjectType.GOLD) world[y][x].put(EnvObjectType.GLITTER, new EnvObject(EnvObjectType.GLITTER));
         EnvObjectType childType = switch (type){
             case WAMPUS -> EnvObjectType.STENCH;
             case PIT -> EnvObjectType.SMELL;
